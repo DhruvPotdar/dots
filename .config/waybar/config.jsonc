@@ -15,7 +15,7 @@
 
 // positions generated based on config.ctl //
 
-	"modules-left": ["custom/padd","custom/l_end","cpu","memory","custom/r_end","custom/l_end","clock","custom/r_end","custom/l_end","hyprland/workspaces","custom/r_end","custom/padd"],
+	"modules-left": ["custom/padd","custom/l_end","cpu","memory","custom/r_end","custom/l_end","clock","custom/r_end","custom/l_end","hyprland/workspaces","custom/music","custom/r_end","custom/padd"],
 	"modules-center": ["custom/padd","custom/l_end","hyprland/window","custom/r_end","custom/padd"],
 	"modules-right": ["custom/padd","custom/l_end","backlight","custom/idle_inhibitor","network","pulseaudio","pulseaudio#microphone","tray","battery","custom/r_end",],
 
@@ -64,6 +64,21 @@
         "exec": "~/.config/waybar/scripts/idle_status.sh",
         "on-click": "~/.config/waybar/scripts/idle_toggle.sh",
         "interval": 2
+    },
+
+    "custom/music": {
+        "format": "{}",
+        "return-type": "json",
+        "exec": "~/.config/waybar/scripts/music_wave.py",
+        "restart-interval": 1,
+        "on-click": "playerctl play-pause",
+        "on-click-right": "playerctl next",
+        "on-click-middle": "playerctl previous",
+        "on-scroll-up": "playerctl volume 0.05+",
+        "on-scroll-down": "playerctl volume 0.05-",
+        "exec-on-event": false,
+        "escape": true,
+        "tooltip": true
     },
 
     "clock": {
