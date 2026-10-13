@@ -149,7 +149,7 @@ end
 -- Copy logic
 -- ---------------------------
 
-local function copy_file(opts)
+local function copy_file(opts, on_complete)
   local remote_tmp = '/tmp/nvim_copy_' .. vim.fn.fnamemodify(opts.local_path, ':t') .. '_' .. os.time()
 
   local remote_final = M.config.remote_base_path .. '/' .. opts.relative_path
@@ -163,6 +163,7 @@ local function copy_file(opts)
     remote_path = remote_final,
   }, function(path_ok)
     if not path_ok then
+      if on_complete then on_complete(false) end
       return
     end
 
@@ -182,6 +183,7 @@ local function copy_file(opts)
         vim.defer_fn(function()
           if not scp_success then
             vim.notify('Failed to copy file to remote host\n' .. table.concat(scp_output, '\n'), vim.log.levels.ERROR)
+            if on_complete then on_complete(false) end
             return
           end
 
@@ -204,6 +206,7 @@ local function copy_file(opts)
               vim.defer_fn(function()
                 if not docker_success then
                   vim.notify('Failed to copy file to container\n' .. table.concat(docker_output, '\n'), vim.log.levels.ERROR)
+                  if on_complete then on_complete(false) end
                   return
                 end
 
@@ -218,6 +221,7 @@ local function copy_file(opts)
 
                 vim.defer_fn(function()
                   vim.notify(string.format('✓ Successfully copied to %s:%s', opts.container, remote_final), vim.log.levels.INFO)
+                  if on_complete then on_complete(true) end
                 end, 250)
               end, 250)
             end, 250)
@@ -304,14 +308,115 @@ function M.copy_to_robot_quick()
   }
 end
 
+function M.copy_changed_to_robot()
+  if not check_dependencies() then
+    return
+  end
+
+  local file = current_file()
+  if not file then return end
+
+  local dir = vim.fn.fnamemodify(file, ':h')
+  local top_root = vim.trim(vim.fn.systemlist({ 'git', '-C', dir, 'rev-parse', '--show-toplevel' })[1] or '')
+  if top_root == '' then
+    vim.notify('Not inside a git repository', vim.log.levels.ERROR)
+    return
+  end
+
+  while true do
+    local super = vim.trim(vim.fn.systemlist({ 'git', '-C', top_root, 'rev-parse', '--show-superproject-working-tree' })[1] or '')
+    if super == '' then
+      break
+    end
+    top_root = super
+  end
+
+  local diff_files = vim.fn.systemlist({ 'git', '-C', top_root, 'diff', '--name-only', 'HEAD' })
+  local untracked_files = vim.fn.systemlist({ 'git', '-C', top_root, 'ls-files', '--others', '--exclude-standard' })
+  
+  local changed_files = {}
+  local seen = {}
+
+  local function add_files(list)
+    for _, f in ipairs(list) do
+      if f ~= '' and not seen[f] then
+        -- make sure it's a file, not a directory (like a submodule)
+        local abs_path = top_root .. '/' .. f
+        if vim.fn.isdirectory(abs_path) == 0 and vim.fn.filereadable(abs_path) == 1 then
+          table.insert(changed_files, {
+            local_path = abs_path,
+            relative_path = f
+          })
+          seen[f] = true
+        end
+      end
+    end
+  end
+
+  add_files(diff_files)
+  add_files(untracked_files)
+
+  if #changed_files == 0 then
+    vim.notify('No changed files found in git worktree.', vim.log.levels.INFO)
+    return
+  end
+
+  local function do_copy(ip, container)
+    local function process_next(index)
+      if index > #changed_files then
+        vim.notify('Finished copying all changed files.', vim.log.levels.INFO)
+        return
+      end
+      
+      local file_info = changed_files[index]
+      vim.notify(string.format('Processing %d/%d: %s', index, #changed_files, file_info.relative_path), vim.log.levels.INFO)
+
+      copy_file({
+        ssh = ssh_target(ip),
+        container = container,
+        local_path = file_info.local_path,
+        relative_path = file_info.relative_path,
+      }, function()
+        -- Move to next file regardless of success/failure
+        process_next(index + 1)
+      end)
+    end
+    
+    process_next(1)
+  end
+
+  if M.config.last_robot_ip and M.config.last_container then
+    do_copy(M.config.last_robot_ip, M.config.last_container)
+  else
+    vim.ui.input({
+      prompt = 'Robot IP address: ',
+      default = M.config.last_robot_ip or '',
+    }, function(ip)
+      if not ip or ip == '' then return end
+      M.config.last_robot_ip = ip
+
+      vim.ui.input({
+        prompt = 'Container name: ',
+        default = M.config.last_container or '',
+      }, function(container)
+        if not container or container == '' then return end
+        M.config.last_container = container
+        do_copy(ip, container)
+      end)
+    end)
+  end
+end
+
 function M.setup(opts)
   M.config = vim.tbl_extend('force', M.config, opts or {})
 
   vim.api.nvim_create_user_command('CopyToRobot', M.copy_to_robot, {})
   vim.api.nvim_create_user_command('CopyToRobotQuick', M.copy_to_robot_quick, {})
+  vim.api.nvim_create_user_command('CopyChangedToRobot', M.copy_changed_to_robot, {})
 
   vim.keymap.set('n', '<leader>mC', '<cmd>CopyToRobot<CR>', { desc = 'Copy to robot (prompt)' })
   vim.keymap.set('n', '<leader>mc', '<cmd>CopyToRobotQuick<CR>', { desc = 'Copy to robot (quick)' })
+  vim.keymap.set('n', '<leader>mA', '<cmd>CopyChangedToRobot<CR>', { desc = 'Copy all changed files to robot' })
 end
 
 return M
