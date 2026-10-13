@@ -14,7 +14,7 @@ hl.window_rule({
 
 -- Obsidian: transparent background so Hyprland blur applies (same as kitty 0.8)
 hl.window_rule({
-	match = { class = "^obsidian$" },
+	match = { class = ".*obsidian.*" },
 	opacity = 0.8,
 })
 

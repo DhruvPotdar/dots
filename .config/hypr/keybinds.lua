@@ -8,7 +8,7 @@
 
 local home = os.getenv("HOME")
 local scriptDir = home .. "/.config/hypr/scripts"
-local kitty = "/home/dhruvpotdar/.local/kitty.app/bin/kitty"
+local kitty = "/home/dhruvpotdar/.local/kitty.app/bin/kitty -1"
 local launchScript = scriptDir .. "/launch_first_available.sh"
 local workspaceScript = scriptDir .. "/workspace_action.sh"
 local screenshots = require("screenshots")
@@ -320,7 +320,7 @@ hl.bind(
 )
 
 -- Secondary terminal (kitty single-instance)
-hl.bind("SUPER + X", hl.dsp.exec_cmd(kitty .. " -1"))
+hl.bind("SUPER + X", hl.dsp.exec_cmd(kitty))
 
 -- Audio settings (pavucontrol)
 hl.bind("CTRL + SUPER + V", hl.dsp.exec_cmd(launchScript .. [[ "pavucontrol-qt" "pavucontrol"]]))

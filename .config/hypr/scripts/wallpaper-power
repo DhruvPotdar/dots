@@ -1,0 +1,59 @@
+#!/bin/bash
+
+MONITOR="eDP-1"
+VIDEO="$HOME/Pictures/wallpapers/black-hole-gargantua-moewalls-com.mp4"
+STATIC="$HOME/Pictures/wallpapers/gargantua-static.png"
+
+LAST_STATE=""
+
+start_video() {
+    pkill -x mpvpaper 2>/dev/null
+
+    mpvpaper \
+        -o "--no-audio --loop-file=inf --hwdec=auto --gpu-api=opengl" \
+        "$MONITOR" \
+        "$VIDEO" &
+}
+
+start_static() {
+    pkill -x mpvpaper 2>/dev/null
+
+    if ! pgrep -x swww-daemon >/dev/null; then
+        swww-daemon &
+        sleep 1
+    fi
+
+    swww img "$STATIC" \
+        --outputs "$MONITOR" \
+        --transition-type none
+}
+
+while true; do
+    AC_ONLINE=0
+
+    for supply in /sys/class/power_supply/*; do
+        if [[ -f "$supply/online" ]] && [[ "$(cat "$supply/online")" == "1" ]]; then
+            AC_ONLINE=1
+            break
+        fi
+    done
+
+    if [[ "$AC_ONLINE" == "1" ]]; then
+        STATE="AC"
+    else
+        STATE="BATTERY"
+    fi
+
+    # Only change wallpaper when power state changes
+    if [[ "$STATE" != "$LAST_STATE" ]]; then
+        if [[ "$STATE" == "AC" ]]; then
+            start_video
+        else
+            start_static
+        fi
+
+        LAST_STATE="$STATE"
+    fi
+
+    sleep 5
+done
