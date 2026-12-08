@@ -39,8 +39,19 @@ return {
 		},
 	},
 	{
+		dir = vim.fn.stdpath("config") .. "/lua",
+		name = "ergo-theme",
+		virtual = true,
+		lazy = false,
+		priority = 1000,
+		config = function()
+			require("ergo_theme").setup("dark", { transparent = true })
+		end,
+	},
+	{
 		{
 			"rebelot/kanagawa.nvim",
+			enabled = false,
 			name = "kanagawa",
 			lazy = false,
 			priority = 1000,

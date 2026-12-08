@@ -1,46 +1,36 @@
--- colors.lua — Color palette derived from kitty's current theme
--- Theme: Kanagawa-inspired (matching kitty terminal colors)
+-- colors.lua — Unified Ergonomic Dark palette for Hyprland
+-- Theme: Unified Ergonomic Dark
 
 ---------------------------------
----- KITTY COLOR REFERENCE -----
+---- ERGONOMIC DARK PALETTE -----
 ---------------------------------
--- background   = #000000
--- foreground   = #C5C9C7
--- color0       = #0d0c0c  (black)
--- color1       = #c4746e  (red)
--- color2       = #8a9a7b  (green)
--- color3       = #c4b28a  (yellow)
--- color4       = #8ba4b0  (blue)
--- color5       = #a292a3  (magenta)
--- color6       = #8ea4a2  (cyan)
--- color7       = #C8C093  (white)
--- color8       = #A4A7A4  (bright black / gray)
--- color9       = #E46876  (bright red)
--- color10      = #87a987  (bright green)
--- color11      = #E6C384  (bright yellow)
--- color12      = #7FB4CA  (bright blue)
--- color13      = #938AA9  (bright magenta)
--- color14      = #7AA89F  (bright cyan)
--- color15      = #C5C9C7  (bright white)
--- active_border  = #4f4f68
--- inactive_border= #000000
+-- background      = #0C0E12
+-- surface         = #12151B
+-- foreground      = #D8DEE9
+-- text_muted      = #7E8696
+-- active_border   = #689982  (desaturated pine green)
+-- inactive_border = #2A303C  (neutral dark slate)
+-- entry_border    = #5C6578
+-- check / ok      = #528F5E
+-- fail / error    = #CF727A
+-- warn / pinned   = #DFC484  (desaturated warm amber)
 
 ---------------------------------
 ---- HYPRLAND COLOR CONFIG -----
 ---------------------------------
 
--- Border colors (from kitty active/inactive border)
+-- Border colors
 hl.config({
 	general = {
 		col = {
-			active_border = "rgba(4f4f68FF)",
-			inactive_border = "rgba(00000000)",
+			active_border = "rgba(689982FF)",
+			inactive_border = "rgba(2A303CFF)",
 		},
 	},
 
 	-- Background color
 	misc = {
-		background_color = "rgba(000000FF)",
+		background_color = "rgba(0C0E12FF)",
 	},
 })
 
@@ -72,9 +62,9 @@ hl.config({
 --     },
 -- })
 
--- Pinned window border (using accent color)
+-- Pinned window border (desaturated warm amber)
 hl.window_rule({
 	name = "pinned-window-border",
 	match = { pin = true },
-	border_color = { colors = { "rgba(82eddeAA)", "rgba(82edde77)" } },
+	border_color = { colors = { "rgba(DFC484CC)", "rgba(DFC48488)" } },
 })

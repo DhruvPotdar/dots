@@ -21,7 +21,8 @@ return {
 		config = function(_, opts)
 			local hooks = require("ibl.hooks")
 			hooks.register(hooks.type.HIGHLIGHT_SETUP, function()
-				vim.api.nvim_set_hl(0, "IblIndentGray", { fg = "#191919", nocombine = true })
+				local p = require("ergo_theme").palette()
+				vim.api.nvim_set_hl(0, "IblIndentGray", { fg = p.border_subtle, nocombine = true })
 			end)
 			require("ibl").setup(opts)
 		end,

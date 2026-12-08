@@ -3,7 +3,7 @@ set -euo pipefail
 
 MODE="${1:-type}"
 
-emoji="$(sed '1,/^### DATA ###$/d' "$0" | fuzzel --match-mode fzf --dmenu | cut -d ' ' -f 1 | tr -d '\n')"
+emoji="$(sed '1,/^### DATA ###$/d' "$0" | rofi -dmenu -i -p "󰞅 Emoji" -theme-str "listview { lines: 10; } element-text { font: \"Iosevka RadTop 18\"; }" | cut -d ' ' -f 1 | tr -d '\n')"
 
 case "$MODE" in
     type)

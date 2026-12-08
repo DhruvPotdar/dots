@@ -1,0 +1,16 @@
+textures persist
+
+# 1. Track Cursor Interaction
+startgroup
+    animation_start window-focus-in | os-window-focus-in | pointer-left-button-press
+    animation_step 16
+    shaders fractal-interact
+    output_texture persist
+endgroup
+
+# 2. Render Domain Warped Fluid
+startgroup
+    attach
+    animation_step 16
+    shaders fractal-fluid
+endgroup

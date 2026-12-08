@@ -1,0 +1,82 @@
+/* Kanagawa Dragon, matched to kitty theme */
+* {
+    bg:      #0d0c0cf0;
+    bg-alt:  #1d1c19;
+    fg:      #c5c9c7;
+    dim:     #a4a7a4;
+    accent:  #8ba4b0;
+    hl:      #e6c384;
+    selbg:    #2d4f67;
+    line:    #4f4f68;
+
+    background-color: transparent;
+    text-color: @fg;
+    margin: 0;
+    padding: 0;
+    spacing: 0;
+}
+
+window {
+    location: center;
+    width: 640px;
+    background-color: @bg;
+    border: 1px;
+    border-color: @line;
+    border-radius: 12px;
+}
+
+mainbox {
+    padding: 5px;
+    spacing: 5px;
+    children: [ inputbar, message, listview ];
+}
+
+inputbar {
+    padding: 10px 14px;
+    spacing: 10px;
+    background-color: @bg-alt;
+    border-radius: 8px;
+    children: [ prompt, entry ];
+}
+
+prompt { text-color: @accent; }
+entry {
+    placeholder: "Search...";
+    placeholder-color: @dim;
+}
+
+message {
+    padding: 8px 12px;
+    background-color: @bg-alt;
+    border-radius: 8px;
+}
+textbox { text-color: @dim; }
+
+listview {
+    lines: 9;
+    columns: 1;
+    fixed-height: true;
+    scrollbar: false;
+    spacing: 2px;
+    cycle: true;
+}
+
+element {
+    padding: 8px 12px;
+    spacing: 12px;
+    border-radius: 8px;
+    orientation: horizontal;
+}
+element normal.active, element alternate.active { text-color: @accent; }
+element selected {
+    background-color: @selbg;
+    text-color: @fg;
+}
+element-icon {
+    size: 1.6em;
+    vertical-align: 0.5;
+}
+element-text {
+    vertical-align: 0.5;
+    highlight: bold #e6c384;
+}

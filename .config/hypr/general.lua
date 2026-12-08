@@ -13,11 +13,12 @@ hl.monitor({
 	scale = 1.0,
 })
 
--- Mirror any additional display onto eDP-1 instead of extending
+-- Extend the desktop onto any additional display (placed to the right of eDP-1)
 hl.monitor({
 	output = "",
 	mode = "preferred",
-	mirror = "eDP-1",
+	position = "auto",
+	scale = 1.0,
 })
 
 -- ── Gestures (three-finger / four-finger) ───────────────────────────────────
@@ -45,8 +46,8 @@ hl.config({
 		gaps_workspaces = 50,
 		border_size = 1,
 		col = {
-			active_border = "rgba(4f4f68FF)", -- kitty active_border_color
-			inactive_border = "rgba(00000000)", -- fully transparent, no border
+			active_border = "rgba(689982FF)", -- desaturated pine green
+			inactive_border = "rgba(2A303CFF)", -- subtle neutral dark slate
 		},
 		resize_on_border = true,
 		no_focus_fallback = true,
@@ -201,7 +202,7 @@ hl.config({
 		session_lock_xray = true,
 		initial_workspace_tracking = false,
 		focus_on_activate = true,
-		background_color = "rgba(000000FF)", -- match kitty
+		background_color = "rgba(0C0E12FF)", -- Unified Ergonomic Dark background
 		font_family = "CaskaydiaCove Nerd Font", -- match kitty
 	},
 })

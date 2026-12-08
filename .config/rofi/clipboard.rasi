@@ -1,0 +1,9 @@
+@import "~/.config/rofi/ergo-dark.rasi"
+
+window { width: 720px; }
+mainbox { padding: 2px; spacing: 6px; }
+inputbar { padding: 6px 12px; }
+listview { lines: 16; fixed-height: false; spacing: 0; }
+element { padding: 2px 8px; spacing: 8px; border-radius: 6px; }
+element-text { font: "Iosevka RadTop 10"; vertical-align: 0.5; }
+element-icon { size: 36px; border-radius: 4px; }

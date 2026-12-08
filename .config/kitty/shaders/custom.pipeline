@@ -9,7 +9,7 @@ startgroup
     # Custom color settings for the blaze trail (cyan/blue example)
     # Colors are in RGBA format (values from 0.0 to 1.0)
     var float4 TRAIL_COLOR = float4(0.3098, 0.3098, 0.4078, 1.0)
-    var float4 TRAIL_COLOR_ACCENT = float4(0.3098, 0.3098, 0.4078, 1.0)
+    var float4 TRAIL_COLOR_ACCENT = float4(0.0098, 0.3098, 0.4078, 1.0)
     
     # Duration of the trail in seconds
     var float DURATION = 0.5
@@ -20,12 +20,12 @@ endgroup
 # Group 2: Focus highlight
 startgroup
     animation_start window-focus-in
-    animation_stop 750
+    animation_stop 200
     animation_curve ease-in
-    animation_step 16
+    animation_step 50
 
     # Configurable variables for focus-highlight
-    var float HIGHLIGHT_INTENSITY = 0.20
+    var float HIGHLIGHT_INTENSITY = 0.30
     var float BORDER_WIDTH = 0.04
     var float BORDER_GLOW = 0.55
     var float INACTIVE_DIM = 0.3

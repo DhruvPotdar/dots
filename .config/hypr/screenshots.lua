@@ -30,7 +30,9 @@ end
 
 
 function screenshots.full_to_swappy()
-	exec("grim - | swappy -f -")
+	exec(
+		[[bash -c 'file=$(mktemp /tmp/screenshot-XXXXXX.png); trap "rm -f \"$file\"" EXIT; grim "$file" && wl-copy < "$file" && swappy -f "$file" -o - | wl-copy']]
+	)
 end
 
 function screenshots.region_to_clipboard()
@@ -38,7 +40,9 @@ function screenshots.region_to_clipboard()
 end
 
 function screenshots.region_to_swappy()
-	exec("bash -c 'geom=$(slurp -w 0 2>/dev/null) && [ -n \"$geom\" ] && grim -g \"$geom\" - | swappy -f -'")
+	exec(
+		[[bash -c 'geom=$(slurp -w 0 2>/dev/null); [ -z "$geom" ] && exit 0; file=$(mktemp /tmp/screenshot-XXXXXX.png); trap "rm -f \"$file\"" EXIT; grim -g "$geom" "$file" && wl-copy < "$file" && swappy -f "$file" -o - | wl-copy']]
+	)
 end
 
 function screenshots.full_save()
@@ -68,12 +72,12 @@ function screenshots.bind()
 	end, { locked = true })
 
 	hl.bind("SUPER + SHIFT + S", function()
-		screenshots.region_to_clipboard()
-	end, { description = "Screenshot region to clipboard" })
+		screenshots.region_to_swappy()
+	end, { description = "Screenshot region to editor and clipboard" })
 
 	hl.bind("SUPER + SHIFT + E", function()
 		screenshots.region_to_swappy()
-	end, { description = "Screenshot region to editor" })
+	end, { description = "Screenshot region to editor and clipboard" })
 
 	hl.bind("CTRL + Print", function()
 		screenshots.full_save()

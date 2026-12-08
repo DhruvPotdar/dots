@@ -1,0 +1,25 @@
+textures a b persist
+
+# 1. Advect Velocity & Splat
+startgroup
+    # Run continuously when the terminal is focused
+    animation_start window-focus-in | os-window-focus-in | pointer-left-button-press | cursor-trail-move
+    animation_step 16
+    shaders fluid-advect-vel
+    output_texture a
+endgroup
+
+# 14. Advect Dye & Splat Dye
+startgroup
+    attach
+    animation_step 16
+    shaders fluid-advect-dye
+    output_texture persist
+endgroup
+
+# 15. Display
+startgroup
+    attach
+    animation_step 16
+    shaders fluid-display
+endgroup

@@ -1,0 +1,90 @@
+/* Ergo Light */
+* {
+    bg:        #EEEEE9FA;
+    bg-alt:    #E4E5DF;
+    fg:        #262A33;
+    sec:       #4D5463;
+    dim:       #626978;
+    accent:    #2E6B62;
+    hl:        #7F6018;
+    selbg:     #D6E0DC;
+    urgent:    #B5444E;
+    urgent-bg: #F2DFE1;
+    line:      #7D828C;
+
+    background-color: transparent;
+    text-color: @fg;
+    margin: 0;
+    padding: 0;
+    spacing: 0;
+}
+
+window {
+    location: center;
+    width: 640px;
+    background-color: @bg;
+    border: 1px;
+    border-color: @line;
+    border-radius: 12px;
+}
+
+mainbox {
+    padding: 5px;
+    spacing: 5px;
+    children: [ inputbar, message, listview ];
+}
+
+inputbar {
+    padding: 10px 14px;
+    spacing: 10px;
+    background-color: @bg-alt;
+    border-radius: 8px;
+    children: [ prompt, entry ];
+}
+
+prompt { text-color: @accent; }
+entry {
+    placeholder: "Search...";
+    placeholder-color: @dim;
+}
+
+message {
+    padding: 8px 12px;
+    background-color: @bg-alt;
+    border-radius: 8px;
+}
+textbox { text-color: @dim; }
+
+listview {
+    lines: 9;
+    columns: 1;
+    fixed-height: true;
+    scrollbar: false;
+    spacing: 2px;
+    cycle: true;
+}
+
+element {
+    padding: 8px 12px;
+    spacing: 12px;
+    border-radius: 8px;
+    orientation: horizontal;
+}
+element normal.active, element alternate.active { text-color: @accent; }
+element normal.urgent, element alternate.urgent { text-color: @urgent; }
+element selected {
+    background-color: @selbg;
+    text-color: @fg;
+}
+element selected.urgent {
+    background-color: @urgent-bg;
+    text-color: @urgent;
+}
+element-icon {
+    size: 1.6em;
+    vertical-align: 0.5;
+}
+element-text {
+    vertical-align: 0.5;
+    highlight: bold #7F6018;
+}

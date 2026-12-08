@@ -55,6 +55,12 @@ return {
 		},
 	},
 	{
+		"rcarriga/nvim-notify",
+		opts = {
+			background_colour = "#000000",
+		},
+	},
+	{
 		"Bekaboo/dropbar.nvim",
 		event = "VeryLazy",
 		config = function()
@@ -151,6 +157,9 @@ return {
 		"3rd/image.nvim",
 		build = false,
 		ft = { "markdown", "Avante" },
+		cond = function()
+			return vim.uv.guess_handle(1) == "tty"
+		end,
 		opts = {
 			processor = "magick_cli",
 			backend = "kitty",

@@ -34,7 +34,7 @@ hl.on("hyprland.start", function()
 	hl.exec_cmd("easyeffects --hide-window --service-mode")
 
 	-- Clipboard history
-	hl.exec_cmd("wl-paste --watch cliphist store &")
+	hl.exec_cmd("wl-paste --watch ~/.config/hypr/scripts/rofi-cliphist.sh s &")
 
 	-- Cursor theme
 	hl.exec_cmd("hyprctl setcursor Bibata-Modern-Classic 24")

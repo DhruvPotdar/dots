@@ -14,8 +14,8 @@ from kitty.utils import color_as_int
 
 RIGHT_MARGIN = 1
 
-clock_color = as_rgb(0x7FBBB3)
-utc_color = as_rgb(0x717374)
+clock_color = as_rgb(0x689982)
+utc_color = as_rgb(0x7E8696)
 
 
 def _draw_left_status(

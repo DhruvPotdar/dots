@@ -64,21 +64,22 @@ return {
 			end
 
 			local function setup_sl_hl()
+				local p = require("ergo_theme").palette()
 				local c = {
-					normal = "#658594",
-					insert = "#87A987",
-					visual = "#B6927B",
-					replace = "#C4746E",
-					command = "#C4B28A",
-					other = "#737C73",
-					mode_fg = "#1D1C19",
-					loc_bg = "#363646",
-					loc_fg = "#9CABCA",
-					folder = "#957FB8",
-					filename = "#DCD7BA",
-					gitbranch = "#7E9CD8",
-					gitstatus = "#87A987",
-					filetype = "#6A9589",
+					normal = p.accent,
+					insert = p.green,
+					visual = p.purple,
+					replace = p.red,
+					command = p.yellow,
+					other = p.fg_muted,
+					mode_fg = p.base,
+					loc_bg = p.raised,
+					loc_fg = p.slate,
+					folder = p.purple,
+					filename = p.fg,
+					gitbranch = p.slate,
+					gitstatus = p.green,
+					filetype = p.accent,
 				}
 				for _, m in ipairs({
 					{ "MiniStatuslineModeNormal", c.normal },
@@ -91,15 +92,15 @@ return {
 					hi(m[1], { fg = m[2], bg = "none", bold = true })
 					hi(m[1] .. "Sep", { fg = m[2], bg = "none" })
 				end
-				hi("MiniStatuslineModeRecording", { fg = "#E46876", bg = "none", bold = true })
+				hi("MiniStatuslineModeRecording", { fg = p.red_bright, bg = "none", bold = true })
 				hi("MiniStatuslineLocation", { fg = c.loc_fg, bg = "none", bold = true })
 				hi("MiniStatuslineLocationSep", { fg = c.loc_bg, bg = "none" })
 				hi("MiniStatuslineFolder", { fg = c.folder, bg = "none" })
 				hi("MiniStatuslineFilename", { fg = c.filename, bg = "none", bold = true })
 				hi("MiniStatuslineGitBranch", { fg = c.gitbranch, bg = "none" })
-				hi("MiniStatuslineGitAdd", { fg = "#87A987", bg = "none" })
-				hi("MiniStatuslineGitChange", { fg = "#C4B28A", bg = "none" })
-				hi("MiniStatuslineGitDelete", { fg = "#C4746E", bg = "none" })
+				hi("MiniStatuslineGitAdd", { fg = p.green, bg = "none" })
+				hi("MiniStatuslineGitChange", { fg = p.yellow, bg = "none" })
+				hi("MiniStatuslineGitDelete", { fg = p.red, bg = "none" })
 				hi("MiniStatuslineFiletype", { fg = c.filetype, bg = "none" })
 				hi("MiniStatuslineInactive", { fg = c.other, bg = "none" })
 			end
@@ -287,7 +288,6 @@ return {
 					require("mini.misc").setup()
 					MiniMisc.setup_auto_root()
 					MiniMisc.setup_restore_cursor()
-					MiniMisc.setup_termbg_sync()
 				end,
 			})
 
@@ -555,11 +555,12 @@ return {
 			})
 			-- ── Tabline highlights ────────────────────────────────────────────
 			local function setup_tabline_hl()
-				hi("MiniTablineBorder", { fg = "#363646", bg = "none" })
-				hi("MiniTablineActive", { fg = "#4f4f68", bg = "#363646", bold = true })
-				hi("MiniTablineInactive", { fg = "#737C73", bg = "#24273A" })
-				hi("MiniTablineVisible", { fg = "#4f4f68", bg = "none" })
-				hi("TabLineFill", { fg = "#4f4f68", bg = "none" })
+				local p = require("ergo_theme").palette()
+				hi("MiniTablineBorder", { fg = p.border_subtle, bg = "none" })
+				hi("MiniTablineActive", { fg = p.fg, bg = p.raised, bold = true })
+				hi("MiniTablineInactive", { fg = p.fg_muted, bg = p.surface })
+				hi("MiniTablineVisible", { fg = p.fg_sec, bg = "none" })
+				hi("TabLineFill", { fg = p.fg_muted, bg = "none" })
 			end
 			vim.api.nvim_create_autocmd("ColorScheme", {
 				group = vim.api.nvim_create_augroup("MiniTablineHl", { clear = true }),

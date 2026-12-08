@@ -27,8 +27,8 @@ local keypadKeycodes = { 87, 88, 89, 90, 91, 92, 93, 94, 95, 96 }
 --! Shell
 --------------------------------------------------------------------------------
 
--- App launcher (fuzzel)
-hl.bind("SUPER + A", hl.dsp.exec_cmd("pkill fuzzel || fuzzel"))
+-- App launcher (rofi)
+hl.bind("SUPER + A", hl.dsp.exec_cmd("pkill rofi || rofi -show drun"))
 
 -- Toggle waybar
 hl.bind("SUPER + J", hl.dsp.exec_cmd("pkill -USR1 waybar"), { description = "Toggle bar" })
@@ -80,17 +80,17 @@ hl.bind(
 --! Utilities
 --------------------------------------------------------------------------------
 
--- Clipboard history (via cliphist + fuzzel)
+-- Clipboard history (via cliphist + rofi, with image thumbnails)
 hl.bind(
 	"SUPER + V",
-	hl.dsp.exec_cmd("pkill fuzzel || cliphist list | fuzzel --match-mode fzf --dmenu | cliphist decode | wl-copy"),
+	hl.dsp.exec_cmd("pkill rofi || " .. scriptDir .. "/rofi-cliphist.sh c"),
 	{ description = "Copy clipboard history entry" }
 )
 
 -- Emoji picker
 hl.bind(
 	"SUPER + Period",
-	hl.dsp.exec_cmd("pkill fuzzel || " .. scriptDir .. "/fuzzel-emoji.sh copy"),
+	hl.dsp.exec_cmd("pkill rofi || " .. scriptDir .. "/rofi-emoji.sh copy"),
 	{ description = "Copy an emoji" }
 )
 

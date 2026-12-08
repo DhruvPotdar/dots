@@ -1,0 +1,237 @@
+#!/usr/bin/env bash
+# robot — read-mostly access to ATI robots (code, config, live run, datasets) over SSH.
+# Does not modify ~/.ssh/config; all SSH options are passed on the command line.
+set -euo pipefail
+
+usage() {
+  cat <<'EOF'
+Usage: robot [-J] <host> <command> [args]
+
+  <host>   ssh alias from ~/.ssh/config (e.g. giga, lifter500v2-04) or an IP
+  -J       force the jump through `bastion` (or set ROBOT_VIA_BASTION=1). Without it, direct SSH
+           is tried first and bastion is used only if the robot is unreachable directly.
+
+Commands:
+  status                        hostname, uptime, disk, containers + their GIT_COMMIT, live run dir
+  commit                        GIT_COMMIT per container, and how far each is from local $MULE_ROOT HEAD
+  config [-m] [REGEX]           print /opt/ati/config/config.toml (robot overrides only; `parent =` points
+                                at the std_config), or only matching keys with their [section].
+                                -m: use the merged config of the live run, /opt/ati/run/consolidated.toml
+  code <container> <path>       ls a dir / cat a file under /app inside the container
+  diff <container> <path>       diff robot /app/<path> against local $MULE_ROOT/<path>
+  run                           list /opt/ati/run (live run) + last rows of runs.csv / errors.csv
+  logs [file] [-n N] [-g RE] [-f]
+                                read a log in /opt/ati/run (default mule.log, globs ok);
+                                -g filters by regex, -n last N lines (default 200), -f follows
+  watch [RE]                    follow ALL /opt/ati/run/*.log, only lines matching RE
+                                (default: errors/fatals/tracebacks). Runs until killed.
+  datasets [DAYS]               list datasets in /opt/ati/data modified in the last DAYS (default 7)
+  dataset <name>                locate a dataset by folder name, show info.txt + listing
+  get <src> <local_dir>         copy a file/dir to local_dir. src is /host/path or container:/path
+  mulectl [args...]             run mulectl in the mule container (default: status). Read-only:
+                                status, runs/errors/recovery [--n N], preflight [--json], ps4-key,
+                                camera --operation get_status, yelli (stops after $YELLI_SECS, default 5).
+                                Anything else changes robot state and needs ROBOT_ALLOW_MUTATE=1.
+  sh <cmd...>                   run an arbitrary command on the robot host
+  exec <container> <cmd...>     run an arbitrary command inside a container (cwd /app)
+EOF
+  exit "${1:-0}"
+}
+
+MULE_ROOT="${MULE_ROOT:-$HOME/mule}"
+RUN_DIR=/opt/ati/run
+DATA_DIR=/opt/ati/data
+CONFIG=/opt/ati/config/config.toml
+ERROR_RE='ERROR|CRITICAL|FATAL|Traceback|Exception|Segmentation fault|core dumped'
+
+SSH_OPTS=(
+  -o BatchMode=yes
+  -o ConnectTimeout=5
+  -o StrictHostKeyChecking=accept-new
+  -o ControlMaster=auto
+  -o "ControlPath=${XDG_RUNTIME_DIR:-/tmp}/robot-ssh-%C"
+  -o ControlPersist=10m
+)
+
+[[ ${1:-} == -J ]] && { ROBOT_VIA_BASTION=1; shift; }
+[[ $# -lt 2 || $1 == -h || $1 == --help ]] && usage $(( $# < 2 ))
+HOST=$1 CMD=$2
+shift 2
+
+# Direct first; jump via bastion only if the direct connection can't be made.
+# Auth / host-key errors are reported, not retried (bastion wouldn't fix them).
+choose_route() {
+  local cache="${XDG_RUNTIME_DIR:-/tmp}/robot-route-$HOST" err
+  if [[ ${ROBOT_VIA_BASTION:-0} == 1 ]]; then SSH_OPTS+=(-J bastion); return; fi
+  if [[ -n $(find "$cache" -mmin -10 2>/dev/null) ]]; then
+    if [[ $(<"$cache") == bastion ]]; then SSH_OPTS+=(-J bastion); fi
+    return
+  fi
+  if err=$(ssh "${SSH_OPTS[@]}" "$HOST" true 2>&1); then
+    echo direct >"$cache"
+  elif grep -qE 'No route to host|timed out|Connection refused|Network is unreachable|Could not resolve' <<<"$err"; then
+    echo "robot: $HOST not directly reachable ($(tail -1 <<<"$err")) — jumping via bastion" >&2
+    SSH_OPTS+=(-J bastion)
+    echo bastion >"$cache"
+  else
+    echo "robot: cannot access $HOST: $err" >&2
+    exit 255
+  fi
+}
+choose_route
+
+r() { ssh "${SSH_OPTS[@]}" "$HOST" "$@"; }
+q() { printf '%q ' "$@"; }
+# Run a bash script (stdin) on the robot with positional args.
+rscript() { local s=$1; shift; r "bash -s -- $( (($#)) && q "$@")" <<<"$s"; }
+
+case $CMD in
+  status)
+    rscript '
+      echo "host: $(hostname)   $(uptime -p)   load: $(cut -d" " -f1-3 /proc/loadavg)"
+      df -h /opt/ati 2>/dev/null | tail -1 | awk "{print \"disk /opt/ati: \"\$3\" used / \"\$2\" (\"\$5\")\"}"
+      echo
+      docker ps -a --format "table {{.Names}}\t{{.Status}}\t{{.Image}}"
+      echo
+      for c in $(docker ps --format "{{.Names}}"); do
+        printf "%-22s %s\n" "$c" "$(docker exec "$c" sh -c "echo \${GIT_COMMIT:-?} \${GIT_COMMIT_DATE:-}" 2>/dev/null)"
+      done
+      echo; echo "'"$RUN_DIR"' (newest first):"
+      ls -lht '"$RUN_DIR"' 2>&1 | head -15'
+    ;;
+
+  commit)
+    while read -r c sha; do
+      [[ -z $sha || $sha == "?" ]] && { printf '%-22s ?\n' "$c"; continue; }
+      rel=""
+      if git -C "$MULE_ROOT" cat-file -e "$sha^{commit}" 2>/dev/null; then
+        only_robot=$(git -C "$MULE_ROOT" rev-list --count "HEAD..$sha")
+        only_local=$(git -C "$MULE_ROOT" rev-list --count "$sha..HEAD")
+        rel="(robot has $only_robot commits not in local HEAD, local HEAD has $only_local not on robot; \"$(git -C "$MULE_ROOT" log -1 --format='%s' "$sha")\")"
+      else
+        rel="(not in local repo — try git fetch)"
+      fi
+      printf '%-22s %s %s\n' "$c" "$sha" "$rel"
+    done < <(rscript 'for c in $(docker ps --format "{{.Names}}"); do
+                        echo "$c $(docker exec "$c" sh -c "echo \${GIT_COMMIT:-?}" 2>/dev/null)"; done')
+    ;;
+
+  config)
+    f=$CONFIG
+    [[ ${1:-} == -m ]] && { f=$RUN_DIR/consolidated.toml; shift; }
+    rscript '
+      f='"$f"'
+      cat_cfg() { cat "$f" 2>/dev/null || docker exec mule cat "/app/${f#/opt/ati/}" | sed "s#^#[via container] #"; }
+      if [ -z "${1:-}" ]; then cat_cfg
+      else cat_cfg | awk -v re="$1" "/^[[:space:]]*\\[/{sec=\$0} \$0 ~ re {if (sec!=last) {print sec; last=sec} print \"  \" \$0}"
+      fi' "${1:-}"
+    ;;
+
+  code)
+    [[ $# -ge 2 ]] || usage 1
+    rscript 'p="/app/${2#/app/}"
+      docker exec "$1" sh -c "if [ -d \"$p\" ]; then ls -la \"$p\"; else cat \"$p\"; fi"' "$1" "$2"
+    ;;
+
+  diff)
+    [[ $# -ge 2 ]] || usage 1
+    rel=${2#/app/}
+    diff -u --label "local:$rel" "$MULE_ROOT/$rel" --label "$HOST:$1:/app/$rel" \
+      <(r "docker exec $(q "$1") cat $(q "/app/$rel")") && echo "identical"
+    ;;
+
+  run)
+    rscript '
+      ls -lht '"$RUN_DIR"' | head -40
+      for f in runs.csv errors.csv; do
+        [ -f '"$RUN_DIR"'/$f ] && { echo; echo "== $f (last 10)"; tail -n 10 '"$RUN_DIR"'/$f; }
+      done; true'
+    ;;
+
+  logs)
+    file=mule.log n=200 re="" follow=0
+    [[ $# -gt 0 && $1 != -* ]] && { file=$1; shift; }
+    while [[ $# -gt 0 ]]; do
+      case $1 in
+        -n) n=$2; shift 2 ;;
+        -g) re=$2; shift 2 ;;
+        -f) follow=1; shift ;;
+        *) usage 1 ;;
+      esac
+    done
+    [[ $file =~ ^[A-Za-z0-9._*/-]+$ ]] || { echo "bad log name: $file" >&2; exit 1; }
+    # $file is left unquoted on the remote side so globs like '*.log' expand there.
+    rscript '
+      cd '"$RUN_DIR"'; file=$1 n=$2 re=$3
+      if [ "$4" = 1 ]; then
+        tail -n "$n" -F $file | grep -a --line-buffered -E -- "${re:-.}"
+      elif [ -n "$re" ]; then
+        grep -aHnE -- "$re" $file | tail -n "$n"
+      else
+        tail -n "$n" $file
+      fi' "$file" "$n" "$re" "$follow"
+    ;;
+
+  watch)
+    # tail prints "==> file <==" when switching files; keep those so the source is known.
+    rscript 'tail -n 0 -F '"$RUN_DIR"'/*.log | grep -a --line-buffered -E -- "^==> |$1"' "${1:-$ERROR_RE}"
+    ;;
+
+  datasets)
+    rscript 'find '"$DATA_DIR"' -mindepth 2 -maxdepth 2 -type d -mtime "-$1" \
+               -printf "%TY-%Tm-%Td %TH:%TM  %p\n" 2>/dev/null | sort -r | head -60' "${1:-7}"
+    ;;
+
+  dataset)
+    [[ $# -ge 1 ]] || usage 1
+    rscript 'd=$(find '"$DATA_DIR"' -mindepth 1 -maxdepth 2 -type d -name "$1" 2>/dev/null | head -1)
+      [ -n "$d" ] || { echo "not found under '"$DATA_DIR"': $1" >&2; exit 1; }
+      echo "$d  ($(du -sh "$d" | cut -f1))"; echo
+      [ -f "$d/info.txt" ] && { cat "$d/info.txt"; echo; }
+      ls -lh "$d"' "$1"
+    ;;
+
+  get)
+    [[ $# -ge 2 ]] || usage 1
+    src=$1 dest=$2
+    mkdir -p "$dest"
+    if [[ $src == *:* ]]; then
+      c=${src%%:*} p=${src#*:}
+      r "docker exec $(q "$c") tar -C $(q "$(dirname "$p")") -cf - $(q "$(basename "$p")")" | tar -C "$dest" -xf -
+    else
+      r "tar -C $(q "$(dirname "$src")") -cf - $(q "$(basename "$src")")" | tar -C "$dest" -xf -
+    fi
+    echo "copied to $dest/$(basename "${src#*:}")"
+    ;;
+
+  mulectl)
+    # On the robot `mulectl` is an interactive alias for `docker exec -it mule mulectl`
+    # (source: $MULE_ROOT/ati/core/scripts/mulectl.py); call it without -t here.
+    [[ $# -ge 1 ]] || set -- status
+    pre=""
+    case $1 in
+      status|runs|errors|recovery|preflight|ps4-key) ;;
+      camera) [[ " $* " == *" get_status "* || "$*" == *"--operation=get_status"* ]] || mutating=1 ;;
+      yelli) pre="timeout ${YELLI_SECS:-5}" ;;  # loops forever on mule.slam.yelli_odo
+      *) mutating=1 ;;                         # switch, stop, reset-pose, reset-totes, reload-config, live-data
+    esac
+    if [[ ${mutating:-0} == 1 && ${ROBOT_ALLOW_MUTATE:-0} != 1 ]]; then
+      echo "robot: 'mulectl $*' changes robot state; re-run with ROBOT_ALLOW_MUTATE=1 after the user confirms" >&2
+      exit 3
+    fi
+    r "set -o pipefail; docker exec mule $pre mulectl $(q "$@") 2>&1 | sed '/Loaded config:/d; /loading config parameters/d'"
+    ;;
+
+  sh)
+    [[ $# -ge 1 ]] || usage 1
+    r "$*"
+    ;;
+
+  exec)
+    [[ $# -ge 2 ]] || usage 1
+    c=$1; shift
+    r "docker exec -w /app $(q "$c") sh -c $(q "$*")"
+    ;;
+
+  *) usage 1 ;;
+esac
